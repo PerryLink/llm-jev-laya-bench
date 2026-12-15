@@ -47,6 +47,8 @@ import math
 import statistics
 from pathlib import Path
 
+from bench_env import write_text_preserving_eol
+
 
 R = ROOT / "results"
 Z = 1.959963985
@@ -405,8 +407,8 @@ def main() -> None:
     }
 
     dest = R / "P28-recomputed-statistics.json"
-    dest.write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"\nwritten: {dest}")
+    changed = write_text_preserving_eol(dest, json.dumps(out, indent=2, ensure_ascii=False))
+    print(f"\n{'written' if changed else 'unchanged'}: {dest}")
 
 
 if __name__ == "__main__":

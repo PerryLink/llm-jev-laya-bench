@@ -361,17 +361,38 @@ def check_publication_readiness() -> None:
             fail("G6 .gitignore excludes the credential store")
 
     # Dataset integrity is part of reproducibility, and the hash is what makes it so.
-    try:
-        import subprocess
-        r = subprocess.run([sys.executable, str(root / "src" / "analysis" / "fetch_data.py"),
-                            "--check"], capture_output=True, text=True, timeout=180)
-        tail = (r.stdout or "").strip().splitlines()[-1] if r.stdout else ""
-        if r.returncode == 0:
-            ok("G7 dataset matches its pinned revision", tail)
+    #
+    # The two Banking77 CSVs are deliberately not vendored (`.gitignore` excludes
+    # them; `fetch_data.py --fetch` downloads them and verifies SHA256). A clean
+    # clone therefore has `categories.json` but not the CSVs, and this check used
+    # to fail there before running any of the offline checks that need no dataset.
+    # Missing data is a WARNING with the exact command to fix it, not a gate
+    # failure; a present-but-mismatched file is still a failure because the
+    # numbers were measured on the pinned revision.
+    data_dir = root / "data" / "banking77"
+    missing = [name for name in ("categories.json", "train.csv", "test.csv")
+               if not (data_dir / name).is_file()]
+    if missing:
+        if set(missing) & {"categories.json"}:
+            fail("G7 dataset matches its pinned revision",
+                 "missing tracked manifest: " + ", ".join(missing))
         else:
-            fail("G7 dataset matches its pinned revision", tail or "check failed")
-    except Exception as exc:                                   # noqa: BLE001
-        warn("G7 dataset matches its pinned revision", f"could not run: {exc}")
+            warn("G7 dataset matches its pinned revision",
+                 "CSVs not vendored: " + ", ".join(missing) +
+                 " -- run `python src/analysis/fetch_data.py --fetch` (needs network) "
+                 "before re-running the batteries; see README's Verify section")
+    else:
+        try:
+            import subprocess
+            r = subprocess.run([sys.executable, str(root / "src" / "analysis" / "fetch_data.py"),
+                                "--check"], capture_output=True, text=True, timeout=180)
+            tail = (r.stdout or "").strip().splitlines()[-1] if r.stdout else ""
+            if r.returncode == 0:
+                ok("G7 dataset matches its pinned revision", tail)
+            else:
+                fail("G7 dataset matches its pinned revision", tail or "check failed")
+        except Exception as exc:                                   # noqa: BLE001
+            warn("G7 dataset matches its pinned revision", f"could not run: {exc}")
 
 
 def check_bibliography() -> None:
@@ -930,7 +951,7 @@ CURRENT_STATE_DOCS = (
 # word "check", and the check reported a false failure against two generated files.
 CHECK_COUNT_PATTERNS = (
     re.compile(r"(?<![A-Za-z0-9])\d+\s*项(?:自动)?检查"),
-    re.compile(r"(?<![A-Za-z0-9])\d+\s+(?:automated\s+)?checks?\b"),
+    re.compile(r"(?<![A-Za-z0-9])\d+\s+(?:(?:automated|executable)\s+)?checks?\b"),
     re.compile(r"(?<![A-Za-z0-9])\d+-check\b"),
 )
 

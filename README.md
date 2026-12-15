@@ -28,6 +28,13 @@ python paper/verify_all.py                       # 62 checks over paper and arti
 statsmodels, no GPU, no network, no API keys. If a number in the manuscript disagrees with
 `results/P28-recomputed-statistics.json`, that is a bug and we want to know.
 
+The Banking77 CSVs are deliberately not vendored (`.gitignore` excludes them); they are
+downloaded and SHA256-pinned by `src/analysis/fetch_data.py`. On a clean clone,
+`paper/verify_all.py` reports G7 as a **warning** until you run
+`python src/analysis/fetch_data.py --fetch` (which needs network); everything else runs
+offline and passes. With the CSVs present, the gate prints
+`62 passed, 0 warnings, 0 failures  (62 checks)`.
+
 ---
 
 ## Three tiers of reproducibility — read this before running anything
@@ -58,8 +65,10 @@ is how a reader concludes "it doesn't reproduce" when they were missing a GPU.
 
 ## Point it at your own machine
 
-Nothing is hardcoded. `bench_env.py` walks up to the repository root and resolves the rest,
-with every path overridable by environment variable:
+No path in the runnable analysis scripts is hardcoded. `bench_env.py` walks up to the
+repository root and resolves the rest, with every path overridable by environment variable.
+The external defaults still name the original author's checkout (so `python bench_env.py`
+prints them and says what is missing); set the variables below to run elsewhere:
 
 ```bash
 python bench_env.py        # prints exactly what was resolved, and what is missing
@@ -71,6 +80,7 @@ LAYA_VENV_PYTHON   interpreter that can import `laya_mcp`
 LAYA_MODEL_ROOT    the three checkpoint snapshots
 DSH_CREDENTIALS    credential store, default ~/.dsh/.credentials.yaml
 LAYA_PORT          default 8787
+BENCH_SCRATCH      sibling copy for the `rerun/` scripts, default ../<repo>-rerun-scratch
 ```
 
 Credentials are read at runtime and **never** stored, logged or committed.
@@ -85,12 +95,13 @@ paper/        manuscript + section drafts + the assembler + verify_all.py
 src/analysis/ the tier-1 scripts: statistics, inventory, data fetch
 src/instrument/ sidecar client, pinned launcher, Jev client, LLM client, probe scripts
 src/items/    the batteries themselves
-results/      42 machine-readable artifacts, each with provenance
+results/      43 machine-readable artifacts, each with provenance
                ERRATA.md  -- 14 sections recording superseded or retracted fields
                _superseded/ -- byte-copies of artifacts as they stood before repair
 protocol/     pinned instrument snapshot, freeze record, audit findings, incident record
-probes/       22 measurement reports      recon/  20 reconnaissance and audit reports
+probes/       22 measurement reports      recon/  21 reconnaissance and audit reports
 decisions/    the four decision records that fixed scope
+tests/        regression tests for the script helpers (stdlib unittest; pytest-compatible)
 ```
 
 **`results/` is a measurement record, not a build output.** Its own policy
@@ -120,7 +131,8 @@ requires of a signing author.
 What makes that defensible rather than merely disclosed is the verification trail, and it is
 the same trail a reader can run:
 
-- `paper/verify_all.py` — **59 executable checks**, all passing
+- `paper/verify_all.py` — **62 executable checks**; G7 needs the fetched Banking77 CSVs
+  (see Verify above), the rest run offline
 - `src/analysis/p28_recompute_all_stats.py` — every statistic recomputable from scratch
 - `src/analysis/p30_inventory.py` — evidence counts **derived**, not typed by hand
 - `results/ERRATA.md` — 14 sections of self-reported defects, including two that overturned
@@ -133,14 +145,15 @@ model chatter like *"here is a 200 word summary"*. This tree contains neither: t
 for both is `paper/verify_all.py`, and the paper cites only sources that were opened and
 checked by hand.
 
-> **⚠️ PENDING — do not publish this file as written.** The AI-disclosure wording above and
-> the author block in `CITATION.cff` are drafts awaiting the author's decision; `verify_all.py`
-> reports both as warnings on every run. The reference list now exists
-> (`paper/references.bib` → `paper/12-references-draft.md`, **41 entries, every one verified
-> against a fetched primary source**), and building it changed three claims in the paper:
+> **On the AI-disclosure draft.** The disclosure itself is in both manuscripts, and
+> `paper/verify_all.py` reports G5 as passing; the author block in `CITATION.cff` is filled
+> in, so G3 passes too. `paper/AI-DISCLOSURE-DRAFT.md` remains as a record of the wording
+> options awaiting the author's final sign-off; it is not a warning the gate reports. The
+> reference list (`paper/references.bib` → `paper/12-references-draft.md`, **48 entries,
+> every one verified against a fetched primary source**) changed three claims in the paper:
 > a novelty claim that prior work had already covered, a miscited attribution of
 > overconfidence, and an unsupported use of "cheap" to describe a process reward model.
-> Those are fixed in the text. See `paper/AI-DISCLOSURE-DRAFT.md` for the open decision.
+> Those are fixed in the text.
 
 ---
 

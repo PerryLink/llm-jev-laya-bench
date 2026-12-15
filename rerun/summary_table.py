@@ -11,11 +11,19 @@ between two runs; they are separated so a real disagreement is not hidden among 
 from __future__ import annotations
 
 import json
+import os
+import sys
 from pathlib import Path
 
-BASE = Path("rerun/baseline")
-CUR = Path("results")
-SCRATCH = Path(r"D:\Projects\llm-jev-laya-bench-rerun-scratch\results")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from bench_env import ROOT  # noqa: E402
+
+BASE = ROOT / "rerun" / "baseline"
+CUR = ROOT / "results"
+SCRATCH = Path(os.environ.get(
+    "BENCH_SCRATCH",
+    str(ROOT.parent / f"{ROOT.name}-rerun-scratch"),
+)) / "results"
 
 INSTRUMENTISH = ("latency", "recorded_at", "timestamp", "uptime", "cold_start",
                  "restart_count", "/calls", "elapsed", "generated_at", "mtime",

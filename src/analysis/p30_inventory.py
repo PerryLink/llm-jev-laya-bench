@@ -29,6 +29,8 @@ _sys.path.insert(0, str(ROOT))
 import json
 from pathlib import Path
 
+from bench_env import write_text_preserving_eol
+
 
 R = ROOT / "results"
 
@@ -126,8 +128,8 @@ def main() -> None:
     print(f"      {inv['with_retroactive_provenance_block']}")
 
     dest = R / "P30-evidence-inventory.json"
-    dest.write_text(json.dumps(inv, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"\nwritten: {dest}")
+    changed = write_text_preserving_eol(dest, json.dumps(inv, indent=2, ensure_ascii=False))
+    print(f"\n{'written' if changed else 'unchanged'}: {dest}")
 
 
 if __name__ == "__main__":

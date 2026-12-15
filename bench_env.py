@@ -73,6 +73,29 @@ def _env_path(name: str, default: Path) -> Path:
     return Path(raw).expanduser() if raw else default
 
 
+def write_text_preserving_eol(path: Path, text: str) -> bool:
+    """Write UTF-8 text without newline translation, keeping the file's line endings.
+
+    `.gitattributes` disables newline conversion repo-wide, so a changed line
+    ending is a real change here. `Path.write_text()` applies universal newlines
+    on read and re-expands `\\n` on write, which silently rewrites a CRLF file as
+    LF on POSIX (or the reverse on Windows). This helper compares the encoded
+    bytes first and writes only when they differ, using the file's existing
+    convention. A new file defaults to CRLF, matching the committed data and
+    result files.
+
+    Returns True when the file changed.
+    """
+    raw = path.read_bytes() if path.exists() else b""
+    newline = "\n" if raw and b"\r\n" not in raw else "\r\n"
+    encoded = text.replace("\r\n", "\n").replace("\n", newline).encode("utf-8")
+    if raw == encoded:
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(encoded)
+    return True
+
+
 # ----------------------------------------------------------------- the sibling checkout
 # The sidecar is a SEPARATE project (its own repository, published on PyPI as `laya-mcp`).
 # It is not vendored: `protocol/instrument-snapshot/` holds a frozen COPY of the revision

@@ -20,8 +20,9 @@ Banking77" is not reproducible; "we used the file whose SHA256 is 430F6795..." i
 upstream ever reissues the dataset, this script tells you instead of quietly changing every
 downstream number.
 
-    python src/analysis/fetch_data.py --check      # verify what is on disk (offline)
+    python src/analysis/fetch_data.py --check      # verify what is on disk (offline, writes nothing)
     python src/analysis/fetch_data.py --fetch      # download what is missing, then verify
+    python src/analysis/fetch_data.py --write-readme   # regenerate data/banking77/README.md
 
 Upstream: https://github.com/PolyAI-LDN/task-specific-datasets
 Licence:  CC-BY-4.0
@@ -38,7 +39,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from bench_env import DATA  # noqa: E402
+from bench_env import DATA, write_text_preserving_eol  # noqa: E402
 
 TARGET = DATA / "banking77"
 BASE = ("https://raw.githubusercontent.com/PolyAI-LDN/task-specific-datasets"
@@ -136,14 +137,20 @@ def write_readme() -> None:
              "paper records that the *generator's* exposure is stronger still -- so "
              "contamination runs **with** the negative result rather than against it. No "
              "accuracy claim in this repository should be read without that caveat.\n")
-    (TARGET / "README.md").write_text(LICENCE_NOTE + rows + extra, encoding="utf-8")
-    print(f"  wrote {TARGET / 'README.md'}")
+    path = TARGET / "README.md"
+    changed = write_text_preserving_eol(path, LICENCE_NOTE + rows + extra)
+    print(f"  {'wrote' if changed else 'unchanged'} {path}")
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--fetch", action="store_true", help="download missing files")
-    ap.add_argument("--check", action="store_true", help="verify only (default)")
+    ap.add_argument("--check", action="store_true", help="verify only (default), writes nothing")
+    ap.add_argument(
+        "--write-readme",
+        action="store_true",
+        help="regenerate data/banking77/README.md from the pinned table",
+    )
     a = ap.parse_args()
 
     if a.fetch:
@@ -151,7 +158,7 @@ def main() -> int:
         fetch()
     print("verifying against the pinned revision:")
     ok, bad = check()
-    if not a.fetch:
+    if a.write_readme:
         write_readme()
     print(f"\n{len(ok)}/{len(PINNED)} files match the pinned revision")
     for b in bad:

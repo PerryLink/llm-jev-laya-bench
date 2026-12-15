@@ -12,6 +12,11 @@ git status                   ->   clean
 credentials in the tree      ->   0
 ```
 
+That run was taken with the Banking77 CSVs present. They are deliberately not vendored
+(`.gitignore` excludes them), so a clean clone reports G7 as a warning (still exit 0) until
+`python src/analysis/fetch_data.py --fetch` has been run; see the Verify section of
+`README.md`.
+
 ---
 
 ## Step 0 — rotate the keys first
@@ -32,7 +37,7 @@ a key that should be replaced, and the cost of doing it before publication is ze
 There is **no remote configured** in this checkout. Create the repository first, then:
 
 ```bash
-cd D:\Projects\llm-jev-laya-bench
+cd /path/to/llm-jev-laya-bench
 git remote add origin https://github.com/PerryLink/llm-jev-laya-bench.git
 git push -u origin master
 ```
